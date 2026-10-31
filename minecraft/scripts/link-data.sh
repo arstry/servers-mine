@@ -4,7 +4,15 @@ set -euo pipefail
 
 SERVER_DIR="${SERVER_DIR:-/opt/minecraft/server}"
 DATA_DIR="${DATA_DIR:-/data}"
-PERSIST="${PERSIST:-world/ eula.txt user_jvm_args.txt ops.json whitelist.json banned-players.json banned-ips.json usercache.json}"
+COMMON="eula.txt user_jvm_args.txt ops.json whitelist.json banned-players.json banned-ips.json usercache.json"
+
+# Paper keeps the Nether and the End in their own world folders
+case "${SERVER_TYPE:-modpack}" in
+    paper) DEFAULT_PERSIST="world/ world_nether/ world_the_end/ plugins/ config/ bukkit.yml spigot.yml commands.yml permissions.yml help.yml ${COMMON}" ;;
+    *)     DEFAULT_PERSIST="world/ ${COMMON}" ;;
+esac
+
+PERSIST="${PERSIST:-${DEFAULT_PERSIST}}"
 
 echo "==> Linking persistent files"
 echo "    Server dir : ${SERVER_DIR}"
