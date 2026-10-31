@@ -36,6 +36,17 @@ if [[ -z "${SERVER_JAR:-}" ]]; then
     SERVER_JAR="${jars[0]}"
 fi
 
-read -ra jvm_opts <<< "${JVM_OPTS:--Xms1G -Xmx4G}"
-echo "    Command : java ${jvm_opts[*]} -jar ${SERVER_JAR} nogui"
-exec java "${jvm_opts[@]}" -jar "${SERVER_JAR}" nogui
+# user_jvm_args.txt (same file Forge's run.sh reads) holds memory and flags;
+# JVM_OPTS adds to it, or replaces the fallback memory when it is missing
+if [[ -f user_jvm_args.txt ]]; then
+    read -ra jvm_opts <<< "@user_jvm_args.txt ${JVM_OPTS:-}"
+else
+    read -ra jvm_opts <<< "${JVM_OPTS:--Xms1G -Xmx4G}"
+fi
+server_args=()
+if [[ -d bundled-plugins ]]; then
+    server_args+=("--add-plugin-dir=bundled-plugins")
+fi
+
+echo "    Command : java ${jvm_opts[*]} -jar ${SERVER_JAR} ${server_args[*]} nogui"
+exec java "${jvm_opts[@]}" -jar "${SERVER_JAR}" "${server_args[@]}" nogui
