@@ -9,20 +9,28 @@ AGENTS.md
 CLAUDE.md
 .crush/
 
-# Server packs (imported by minecraft/Dockerfile)
+# Server packs and plugin jars (baked into the images by minecraft/Dockerfile)
 *.zip
+paper/plugins/*.jar
 
-# Server data mounted into the container: configs are tracked,
-# world and runtime state stay local
-minecraft/args/*
-!minecraft/args/eula.txt
-!minecraft/args/server.properties
-!minecraft/args/world.properties
-!minecraft/args/user_jvm_args.txt
-!minecraft/args/ops.json
-!minecraft/args/whitelist.json
-!minecraft/args/banned-players.json
-!minecraft/args/banned-ips.json
+# Server data mounted into the containers: configs are tracked,
+# worlds, plugins and runtime state stay local
+*/args/*
+!*/args/eula.txt
+!*/args/server.properties
+!*/args/world.properties
+!*/args/user_jvm_args.txt
+!*/args/ops.json
+!*/args/whitelist.json
+!*/args/banned-players.json
+!*/args/banned-ips.json
+# Paper / Bukkit configs
+!paper/args/bukkit.yml
+!paper/args/spigot.yml
+!paper/args/commands.yml
+!paper/args/permissions.yml
+!paper/args/help.yml
+!paper/args/config/
 
 # Local compose settings
 .env
