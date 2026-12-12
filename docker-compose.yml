@@ -1,19 +1,53 @@
+# On the host: the frontend (4200) and the Minecraft servers, whose ports
+# their own compose files publish (HOST_PORT in each config.json)
 services:
-  minecraft:
+  backend:
     build:
-      context: ./minecraft
-      args:
-        JAVA_VERSION: ${JAVA_VERSION:-17}
-    image: servers-mine/minecraft:java${JAVA_VERSION:-17}
-    container_name: minecraft
+      context: ./backend
+    image: servers-mine/backend
+    container_name: backend
     restart: unless-stopped
-    stdin_open: true
-    tty: true
-    environment:
-      PUID: ${PUID:-1000}
-      PGID: ${PGID:-1000}
-    ports:
-      - "${MC_PORT:-25565}:25565"
+    # No host port: only the frontend's nginx reaches it, over the compose network
+    expose:
+      - "8080"
     volumes:
-      - ./minecraft/args:/data
-    stop_grace_period: 2m
+      # Drives the servers' containers through docker compose
+      - /var/run/docker.sock:/var/run/docker.sock
+      - config:/volumes/config
+      - paper-data:/volumes/data/paper
+      - fabric-data:/volumes/data/fabric
+      # World backups, versioned, one volume per server
+      - paper-backup:/volumes/backup/paper
+      - fabric-backup:/volumes/backup/fabric
+      # The machine's own usage (CPU, memory, network, disk), read-only
+      - /proc:/host/proc:ro
+
+  frontend:
+    build:
+      context: ./frontend
+    image: servers-mine/frontend
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+
+# The servers' composes mount the same data volumes by these names
+volumes:
+  config:
+    name: minecraft-config
+  paper-data:
+    name: minecraft-paper-data
+  fabric-data:
+    name: minecraft-fabric-data
+  paper-backup:
+    name: minecraft-paper-backup
+  fabric-backup:
+    name: minecraft-fabric-backup
+
+# Shared with the servers' composes, so the backend reaches each server by its
+# container name (RCON) without publishing more ports on the host
+networks:
+  default:
+    name: minecraft
