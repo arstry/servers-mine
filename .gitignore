@@ -36,3 +36,7 @@ minecraft/*/args/*
 
 # Local compose settings
 .env
+
+# Independent repositories
+/backend/
+/frontend/
