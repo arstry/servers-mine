@@ -1,3 +1,6 @@
 [submodule "serversmine_frontend"]
 	path = serversmine_frontend
 	url = https://github.com/arstry/serversmine_frontend.git
+[submodule "serversmine_backend"]
+	path = serversmine_backend
+	url = https://github.com/arstry/serversmine_backend.git
