@@ -68,7 +68,9 @@ one.
   mounted by the backend and by that server. On startup the backend fills
   empty volumes from the seeds in its image (`config.json`, `args/`); what a
   volume already has is never replaced, so later changes to the seeds only
-  reach new volumes.
+  reach new volumes. `minecraft-paper-backup` and `minecraft-fabric-backup`
+  keep each server's world backups (`world-<UTC date>_<time>.zip`), mounted by
+  the backend only.
 - **Pipes and filters:** each flow is a `*Flow` class: the endpoint and the
   pipeline it builds once from stateless filters. The endpoint only turns HTTP
   into a pipeline run.
@@ -98,6 +100,9 @@ Under `/api/servers`, with `{name}` being `paper` or `fabric`:
 | GET         | `/{name}/players`                         | Everyone the server's files know: joined, ops, whitelist, bans |
 | GET         | `/{name}/players/online`                  | Who is in now, asked over RCON inside the `minecraft` network |
 | GET         | `/{name}/players/{uuid}/stats`            | All of one player's statistics |
+| GET, POST   | `/{name}/backups`                         | World backups, newest first; POST zips the world (flushed over RCON if running) |
+| GET         | `/{name}/backups/{file}`                  | Downloads one backup |
+| POST        | `/{name}/backups/{file}/restore`          | Replaces the world with it; 409 while the server runs |
 
 And `GET /api/host/metrics`: the whole machine's CPU, memory, threads, network
 and disk, read from the host's `/proc` (mounted read-only at `/host/proc`).
