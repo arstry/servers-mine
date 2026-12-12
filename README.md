@@ -13,11 +13,13 @@ Docker volumes and in the containers.
 ## Quick Start
 
 ```bash
-docker compose up -d --build          # backend on :8080, frontend on :4200
+docker compose up -d --build          # interface on http://localhost:4200
 ```
 
 The Minecraft servers are not part of this compose: start them from the
-interface or the API, e.g. `curl -X POST localhost:8080/api/servers/paper/start`.
+interface or the API through the frontend, e.g.
+`curl -X POST localhost:4200/api/servers/paper/start`. The backend has no host
+port: only the frontend's nginx reaches it.
 The first start builds the server's image.
 
 ## Layout
