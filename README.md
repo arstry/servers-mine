@@ -34,9 +34,9 @@ one.
 │   │   ├── pipeline/         # Filter and Pipeline
 │   │   ├── shared/           # Used by several flows: resolve, config, compose,
 │   │   │                     # status, settings, Docker console, errors
-│   │   ├── status/           # One folder per flow: its *Flow (endpoint and
-│   │   ├── lifecycle/        # pipeline), plus filters/ and messages/ when it
-│   │   ├── logs/             # has more than one of each
+│   │   ├── status/           # One folder per flow: its *Flow at the root
+│   │   ├── lifecycle/        # (endpoint and pipeline), filters/ and messages/
+│   │   ├── logs/
 │   │   ├── config/
 │   │   ├── properties/
 │   │   ├── difficulty/
