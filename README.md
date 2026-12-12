@@ -32,12 +32,15 @@ one.
 ├── backend/                  # Spring Boot (Java 25), pipes and filters
 │   ├── src/main/java/com/minecraft/backend/
 │   │   ├── pipeline/         # Filter and Pipeline
-│   │   ├── filters/          # One step each: resolve, read, merge, write, compose...
-│   │   ├── pipelines/        # Every API operation as a chain of filters
-│   │   ├── api/              # REST controller and error mapping
-│   │   ├── messages/         # What flows between filters
-│   │   ├── settings/         # minecraft.* from application.properties
-│   │   └── support/          # Commands, Docker console, file writes
+│   │   ├── shared/           # Used by several flows: resolve, config, compose,
+│   │   │                     # status, settings, Docker console, errors
+│   │   ├── status/           # One folder per flow: its *Flow (endpoint and
+│   │   ├── lifecycle/        # pipeline), plus filters/ and messages/ when it
+│   │   ├── logs/             # has more than one of each
+│   │   ├── config/
+│   │   ├── properties/
+│   │   ├── difficulty/
+│   │   └── seed/             # Runs on startup: fills empty volumes
 │   └── minecraft/            # The servers, copied into the backend image
 │       ├── shared/           # Lua scripts used by both servers
 │       ├── paper/
@@ -63,8 +66,9 @@ one.
   empty volumes from the seeds in its image (`config.json`, `args/`); what a
   volume already has is never replaced, so later changes to the seeds only
   reach new volumes.
-- **Pipes and filters:** each operation is a pipeline built once from
-  stateless filters; the controller only turns HTTP into a pipeline run.
+- **Pipes and filters:** each flow is a `*Flow` class: the endpoint and the
+  pipeline it builds once from stateless filters. The endpoint only turns HTTP
+  into a pipeline run.
 - **Servers:** on start, `shared/link-data.lua` links the persistent files into
   the data volume and `shared/build-properties.lua` merges
   `server.properties` < `world.properties` into the file the server reads.
