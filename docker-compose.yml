@@ -7,6 +7,12 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"
+    volumes:
+      # Drives the servers' containers through docker compose
+      - /var/run/docker.sock:/var/run/docker.sock
+      - config:/volumes/config
+      - paper-data:/volumes/data/paper
+      - fabric-data:/volumes/data/fabric
 
   frontend:
     build:
@@ -18,3 +24,12 @@ services:
       - "4200:80"
     depends_on:
       - backend
+
+# The servers' composes mount the same data volumes by these names
+volumes:
+  config:
+    name: minecraft-config
+  paper-data:
+    name: minecraft-paper-data
+  fabric-data:
+    name: minecraft-fabric-data
