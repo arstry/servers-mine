@@ -33,7 +33,8 @@ one.
 │   ├── src/main/java/com/minecraft/backend/
 │   │   ├── pipeline/         # Filter and Pipeline
 │   │   ├── shared/           # Used by several flows: resolve, config, compose,
-│   │   │                     # status, settings, Docker console, errors
+│   │   │                     # status, settings, Docker console and API, RCON,
+│   │   │                     # errors
 │   │   ├── status/           # One folder per flow: its *Flow at the root
 │   │   ├── lifecycle/        # (endpoint and pipeline), filters/ and messages/
 │   │   ├── logs/
@@ -43,6 +44,8 @@ one.
 │   │   ├── addons/
 │   │   ├── metrics/
 │   │   ├── players/
+│   │   ├── backups/
+│   │   ├── host/             # The whole machine's usage, not one server's
 │   │   └── seed/             # Runs on startup: fills empty volumes
 │   └── minecraft/            # The servers, copied into the backend image
 │       ├── shared/           # Lua scripts used by both servers
@@ -54,8 +57,34 @@ one.
 │       │   ├── plugins/      # Plugin jars baked into the image (ignored by git)
 │       │   └── args/         # Seeds for the data volume
 │       └── fabric/           # Same layout; mods/ instead of plugins/
-└── frontend/                 # Angular, served by nginx
+└── frontend/                 # Angular 22, served by nginx (proxies /api)
+    └── src/
+        ├── styles/           # Nocturne design system (from Claude Design)
+        └── app/
+            ├── api/          # One method per endpoint, and the answers' types
+            ├── state/        # Shared UI state: servers, metrics, unsaved
+            │                 # edits, confirm dialog, toasts
+            ├── shared/       # Formatting, status labels, polling
+            └── components/   # One folder per component
 ```
+
+## Interface
+
+On http://localhost:4200, a sidebar lists the servers with their state (and
+CPU and memory while running). The pages:
+
+- **Recursos** (home): the whole machine's CPU, memory, threads, network and
+  disk, every 5 s, with the last minutes of CPU and memory.
+- **A server:** its state, lifecycle actions (Stop and Rebuild ask first) and
+  difficulty, then one tab each for:
+  - **Players:** who is online, out of the server's `max-players`; the world
+    backups (make, download, restore); everyone who joined, operators,
+    whitelist and bans, with each player's statistics.
+  - **Logs:** the console's last lines.
+  - **Configuração** and **Propriedades:** `config.json` and the
+    `.properties` files; unsaved edits survive moving between tabs.
+  - **Plugins** (Paper) or **Mods** (Fabric): upload `.jar` files (checked in
+    the interface), replace or delete them.
 
 ## How It Works
 
@@ -121,15 +150,19 @@ Each `config.json` has two sections:
   volume), `JVM_OPTS`, `START_CMD`, `SERVER_JAR`, `STOP_GRACE_PERIOD`.
 
 The backend's own settings (paths, Docker socket, command timeout, the
-difficulty commands of each server) are in
+difficulty commands and addons folder of each server, the backup folder and
+the host's `/proc`) are in
 `backend/src/main/resources/application.properties`.
 
-To add plugins or mods, put the jars in `backend/minecraft/paper/plugins/` or
-`backend/minecraft/fabric/mods/`, rebuild the backend
-(`docker compose up -d --build backend`) and then rebuild the server.
+To add plugins or mods, upload them in the server's Plugins or Mods tab; they
+load on the next start. To bake them into the image instead, put the jars in
+`backend/minecraft/paper/plugins/` or `backend/minecraft/fabric/mods/`, rebuild
+the backend (`docker compose up -d --build backend`) and then rebuild the
+server.
 
 ## Development
 
 ```bash
 cd backend && ./mvnw test             # filters, pipelines and API, Docker faked
+cd frontend && npx ng test --watch=false   # formatting, state and components
 ```
