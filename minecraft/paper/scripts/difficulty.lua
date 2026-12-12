@@ -25,9 +25,9 @@ if not LEVELS[level] then
     die("difficulty must be peaceful, easy, normal or hard, got " .. level)
 end
 
--- args/ sits next to this script
-local base_dir = arg[0]:match("^(.*)/[^/]*$") or "."
-local properties = base_dir .. "/args/world.properties"
+-- args/ sits next to scripts/, one level up from this script
+local script_dir = arg[0]:match("^(.*)/[^/]*$") or "."
+local properties = script_dir .. "/../args/world.properties"
 
 -- Replace difficulty= in world.properties, keeping every other line
 local lines, found = {}, false

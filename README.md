@@ -14,7 +14,7 @@ Only configs, worlds and plugin data live on the host, in each service's
 ## Quick Start
 
 ```bash
-# Versions, ports and user ids: minecraft/paper/env.json and minecraft/fabric/env.json
+# Versions, ports and user ids: minecraft/paper/config.json and minecraft/fabric/config.json
 ```
 
 Modpack (Forge):
@@ -40,7 +40,7 @@ Both can run together: `paper` listens on `PAPER_PORT` (default 25566).
 
 ## Configuration
 
-`minecraft/paper/env.json` and `minecraft/fabric/env.json`:
+`minecraft/paper/config.json` and `minecraft/fabric/config.json` (`build` and `env`):
 
 | Variable             | Default   | Description                                          |
 |----------------------|-----------|------------------------------------------------------|
@@ -85,16 +85,16 @@ In each `args/`:
   build context) into `bundled-plugins/`. Either is copied into an
   `eclipse-temurin:<java>-jre` image.
 - **User:** the server runs as the image's default `ubuntu` user. The container
-  starts as root only so `scripts/run-as-user.lua` can change that user's ids to
+  starts as root only so `minecraft/shared/run-as-user.lua` can change that user's ids to
   `PUID`/`PGID`.
-- **Data:** `args/` is mounted at `/data`. `scripts/link-data.lua` symlinks the
+- **Data:** `args/` is mounted at `/data`. `minecraft/shared/link-data.lua` symlinks the
   persistent files from the server dir to it. Both types link `world/`,
   `eula.txt`, `user_jvm_args.txt`, `ops.json`, `whitelist.json`,
   `banned-*.json` and `usercache.json`; Paper also links `world_nether/`,
   `world_the_end/` (Paper keeps each dimension in its own folder), `plugins/`,
   `config/` and the Bukkit `.yml` files. On first run, any of them shipped in the
   image is moved into `args/`; after that, the copy in `args/` always wins.
-- **Properties:** `scripts/build-properties.lua` generates `server.properties` on
+- **Properties:** `minecraft/shared/build-properties.lua` generates `server.properties` on
   every start from the image's copy, then `args/server.properties`, then
   `args/world.properties`, later files winning. Edit those two, not the
   generated file.

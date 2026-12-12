@@ -1,5 +1,4 @@
 # args/ (configs, worlds) is mounted at runtime, never built in
 *
-!entrypoint.lua
 !scripts/
 !mods/

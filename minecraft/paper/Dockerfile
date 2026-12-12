@@ -1,4 +1,4 @@
-# Values for every ARG are in build.json
+# Values for every ARG are in config.json, under "build"
 ARG BUILDER_IMAGE
 ARG JAVA_IMAGE
 ARG JAVA_IMAGE_VARIANT
@@ -42,7 +42,9 @@ RUN apt-get update \
 RUN install -d -o "${RUN_USER}" -g "${RUN_USER}" "${DATA_DIR}"
 
 COPY --from=builder --chown=${RUN_USER}:${RUN_USER} ${BUILD_DIR} ${SERVER_DIR}
-COPY --chmod=755 entrypoint.lua scripts/run-as-user.lua scripts/link-data.lua scripts/build-properties.lua /usr/local/bin/
+COPY --chmod=755 scripts/entrypoint.lua /usr/local/bin/
+# Scripts shared by every server, from the "shared" build context (minecraft/shared)
+COPY --chmod=755 --from=shared run-as-user.lua link-data.lua build-properties.lua /usr/local/bin/
 
 ENV SERVER_DIR=${SERVER_DIR} \
     DATA_DIR=${DATA_DIR} \

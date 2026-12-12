@@ -1,9 +1,11 @@
 # No values here: every ${NAME} and every bare name under args/environment
-# is a key of <server>/build.json or <server>/env.json
+# is a key of <server>/config.json ("build" or "env")
 services:
   paper:
     build:
       context: ./paper
+      additional_contexts:
+        shared: ./shared
       args:
         - BUILDER_IMAGE
         - BUILDER_PACKAGES
@@ -41,6 +43,8 @@ services:
   fabric:
     build:
       context: ./fabric
+      additional_contexts:
+        shared: ./shared
       args:
         - BUILDER_PACKAGES
         - JAVA_IMAGE
