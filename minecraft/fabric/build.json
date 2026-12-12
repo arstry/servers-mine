@@ -1,0 +1,16 @@
+{
+  "BUILDER_PACKAGES": "curl lua5.4 lua-cjson",
+  "JAVA_IMAGE": "eclipse-temurin",
+  "JAVA_IMAGE_VARIANT": "jre",
+  "JAVA_VERSION": "25",
+  "MC_VERSION": "26.4",
+  "FABRIC_LOADER": "latest",
+  "FABRIC_INSTALLER": "latest",
+  "RUNTIME_PACKAGES": "lua5.4 lua-posix",
+  "BUILD_DIR": "/server",
+  "BUNDLED_MODS_DIR": "bundled-mods",
+  "SERVER_DIR": "/opt/minecraft/server",
+  "DATA_DIR": "/data",
+  "RUN_USER": "ubuntu",
+  "SERVER_PORT": "25565"
+}

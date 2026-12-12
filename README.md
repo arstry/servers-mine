@@ -5,8 +5,8 @@ Minecraft servers in Docker, sharing one image definition:
 - **`minecraft`**: Forge modpack. The pack's server `.zip` is baked into the
   image. Data in `minecraft/args/`.
 - **`paper`**: Paper server for plugins. The jar is downloaded from PaperMC at
-  build time and the plugin jars in `paper/plugins/` are baked in. Data in
-  `paper/args/`.
+  build time and the plugin jars in `minecraft/paper/plugins/` are baked in. Data in
+  `minecraft/paper/args/`.
 
 Only configs, worlds and plugin data live on the host, in each service's
 `args/`.
@@ -14,7 +14,7 @@ Only configs, worlds and plugin data live on the host, in each service's
 ## Quick Start
 
 ```bash
-cp .env.example .env                  # Java/Paper versions, ports, user ids
+# Versions, ports and user ids: minecraft/paper/env.json and minecraft/fabric/env.json
 ```
 
 Modpack (Forge):
@@ -31,8 +31,8 @@ jar), not a Forge installer.
 Paper (plugins):
 
 ```bash
-cp SomePlugin.jar paper/plugins/      # plugin jars (ignored by git)
-docker compose up -d --build paper    # rebuild whenever paper/plugins changes
+cp SomePlugin.jar minecraft/paper/plugins/      # plugin jars (ignored by git)
+docker compose up -d --build paper    # rebuild whenever minecraft/paper/plugins changes
 docker attach paper
 ```
 
@@ -40,7 +40,7 @@ Both can run together: `paper` listens on `PAPER_PORT` (default 25566).
 
 ## Configuration
 
-`.env` (see `.env.example`):
+`minecraft/paper/env.json` and `minecraft/fabric/env.json`:
 
 | Variable             | Default   | Description                                          |
 |----------------------|-----------|------------------------------------------------------|
@@ -57,7 +57,7 @@ Java, Paper version and build are build args: rebuild to apply them. A cached
 `docker compose build --no-cache paper`.
 
 Optional entrypoint overrides, added under `environment` in
-`docker-compose.yml`:
+`minecraft/docker-compose.yml`:
 
 | Variable     | Description                                                   |
 |--------------|---------------------------------------------------------------|
@@ -70,9 +70,9 @@ In each `args/`:
 
 - `server.properties`: server settings (network, access, performance).
 - `world.properties`: world generation and gameplay rules.
-- `user_jvm_args.txt`: memory and JVM flags. `paper/args/` ships Paper's
+- `user_jvm_args.txt`: memory and JVM flags. `minecraft/paper/args/` ships Paper's
   recommended flags with 4G of heap.
-- `paper/args/` only: `plugins/` (each plugin's data and configs, e.g.
+- `minecraft/paper/args/` only: `plugins/` (each plugin's data and configs, e.g.
   `plugins/GriefPreventionData/`), `bukkit.yml`, `spigot.yml`, `config/`
   (`paper-global.yml`, `paper-world-defaults.yml`), created on the first start.
 
@@ -81,20 +81,20 @@ In each `args/`:
 - **Build:** `minecraft/Dockerfile` picks the source stage with `SERVER_TYPE`:
   `modpack` unzips the pack (`scripts/extract-modpack.sh`), `paper` downloads
   the jar from the PaperMC API, checking the Java minimum and the sha256
-  (`scripts/download-paper.sh`) and copies `paper/plugins/*.jar` (the `plugins`
+  (`scripts/download-paper.lua`) and copies `minecraft/paper/plugins/*.jar` (the `plugins`
   build context) into `bundled-plugins/`. Either is copied into an
   `eclipse-temurin:<java>-jre` image.
 - **User:** the server runs as the image's default `ubuntu` user. The container
-  starts as root only so `scripts/run-as-user.sh` can change that user's ids to
+  starts as root only so `scripts/run-as-user.lua` can change that user's ids to
   `PUID`/`PGID`.
-- **Data:** `args/` is mounted at `/data`. `scripts/link-data.sh` symlinks the
+- **Data:** `args/` is mounted at `/data`. `scripts/link-data.lua` symlinks the
   persistent files from the server dir to it. Both types link `world/`,
   `eula.txt`, `user_jvm_args.txt`, `ops.json`, `whitelist.json`,
   `banned-*.json` and `usercache.json`; Paper also links `world_nether/`,
   `world_the_end/` (Paper keeps each dimension in its own folder), `plugins/`,
   `config/` and the Bukkit `.yml` files. On first run, any of them shipped in the
   image is moved into `args/`; after that, the copy in `args/` always wins.
-- **Properties:** `scripts/build-properties.sh` generates `server.properties` on
+- **Properties:** `scripts/build-properties.lua` generates `server.properties` on
   every start from the image's copy, then `args/server.properties`, then
   `args/world.properties`, later files winning. Edit those two, not the
   generated file.
@@ -112,16 +112,15 @@ caches stay local.
 
 ```
 ├── docker-compose.yml            # Services minecraft and paper
-├── .env.example                  # Versions, ports, user ids
 ├── minecraft/
 │   ├── Dockerfile                # Source stages (modpack | paper) + runtime
-│   ├── entrypoint.sh             # Prepares user, data and properties, then starts
+│   ├── entrypoint.lua            # Prepares user, data and properties, then starts
 │   ├── scripts/
 │   │   ├── extract-modpack.sh    # Build: unzip and flatten the pack, patch run.sh
-│   │   ├── download-paper.sh     # Build: fetch and verify the Paper jar
-│   │   ├── run-as-user.sh        # Align ubuntu with PUID/PGID, drop root
-│   │   ├── link-data.sh          # Symlink persistent files into /data
-│   │   └── build-properties.sh   # Merge server.properties + world.properties
+│   │   ├── download-paper.lua    # Build: fetch and verify the Paper jar
+│   │   ├── run-as-user.lua       # Align ubuntu with PUID/PGID, drop root
+│   │   ├── link-data.lua         # Symlink persistent files into /data
+│   │   └── build-properties.lua  # Merge server.properties + world.properties
 │   ├── args/                     # Modpack data: configs (tracked) + world (local)
 │   └── *.zip                     # Server pack (ignored by git)
 └── paper/

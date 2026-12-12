@@ -1,0 +1,16 @@
+{
+  "BUILDER_IMAGE": "alpine:3.20",
+  "BUILDER_PACKAGES": "curl lua5.4 lua5.4-cjson",
+  "JAVA_IMAGE": "eclipse-temurin",
+  "JAVA_IMAGE_VARIANT": "jre",
+  "JAVA_VERSION": "25",
+  "PAPER_VERSION": "26.3",
+  "PAPER_BUILD": "231",
+  "RUNTIME_PACKAGES": "lua5.4 lua-posix",
+  "BUILD_DIR": "/server",
+  "BUNDLED_PLUGINS_DIR": "bundled-plugins",
+  "SERVER_DIR": "/opt/minecraft/server",
+  "DATA_DIR": "/data",
+  "RUN_USER": "ubuntu",
+  "SERVER_PORT": "25565"
+}
