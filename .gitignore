@@ -12,6 +12,3 @@ CLAUDE.md
 # Local compose settings
 .env
 
-# Independent repositories
-/backend/
-/frontend/
