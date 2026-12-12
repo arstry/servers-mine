@@ -99,6 +99,9 @@ Under `/api/servers`, with `{name}` being `paper` or `fabric`:
 | GET         | `/{name}/players/online`                  | Who is in now, asked over RCON inside the `minecraft` network |
 | GET         | `/{name}/players/{uuid}/stats`            | All of one player's statistics |
 
+And `GET /api/host/metrics`: the whole machine's CPU, memory, threads, network
+and disk, read from the host's `/proc` (mounted read-only at `/host/proc`).
+
 Changes to `build` apply on the next `rebuild`, changes to `env` on the next
 `start`. Errors come back as problem details (`detail` holds the reason).
 

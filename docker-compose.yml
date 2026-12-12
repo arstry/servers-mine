@@ -16,6 +16,8 @@ services:
       - config:/volumes/config
       - paper-data:/volumes/data/paper
       - fabric-data:/volumes/data/fabric
+      # The machine's own usage (CPU, memory, network, disk), read-only
+      - /proc:/host/proc:ro
 
   frontend:
     build:
