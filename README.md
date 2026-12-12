@@ -40,6 +40,7 @@ one.
 │   │   ├── config/
 │   │   ├── properties/
 │   │   ├── difficulty/
+│   │   ├── addons/
 │   │   └── seed/             # Runs on startup: fills empty volumes
 │   └── minecraft/            # The servers, copied into the backend image
 │       ├── shared/           # Lua scripts used by both servers
@@ -87,6 +88,10 @@ Under `/api/servers`, with `{name}` being `paper` or `fabric`:
 | GET, PATCH  | `/{name}/config`                          | `build` and `env`; only existing keys change       |
 | GET, PATCH  | `/{name}/properties/server\|world`        | Properties; applied on the next start              |
 | PUT         | `/{name}/difficulty`                      | `{"difficulty": "hard"}`: saved and, if running, typed in the console |
+| GET         | `/{name}/addons`                          | Plugins (Paper) or mods (Fabric) in the data volume |
+| POST        | `/{name}/addons`                          | Multipart `file`: a new jar; 409 if the name exists |
+| PUT         | `/{name}/addons/{file}`                   | Multipart `file`: replaces `{file}`, under the new file's name |
+| DELETE      | `/{name}/addons/{file}`                   | Removes the file. Addon changes apply on the next start |
 
 Changes to `build` apply on the next `rebuild`, changes to `env` on the next
 `start`. Errors come back as problem details (`detail` holds the reason).
