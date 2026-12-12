@@ -36,3 +36,9 @@ volumes:
     name: minecraft-paper-data
   fabric-data:
     name: minecraft-fabric-data
+
+# Shared with the servers' composes, so the backend reaches each server by its
+# container name (RCON) without publishing more ports on the host
+networks:
+  default:
+    name: minecraft

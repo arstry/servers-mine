@@ -41,6 +41,8 @@ one.
 │   │   ├── properties/
 │   │   ├── difficulty/
 │   │   ├── addons/
+│   │   ├── metrics/
+│   │   ├── players/
 │   │   └── seed/             # Runs on startup: fills empty volumes
 │   └── minecraft/            # The servers, copied into the backend image
 │       ├── shared/           # Lua scripts used by both servers
@@ -92,6 +94,10 @@ Under `/api/servers`, with `{name}` being `paper` or `fabric`:
 | POST        | `/{name}/addons`                          | Multipart `file`: a new jar; 409 if the name exists |
 | PUT         | `/{name}/addons/{file}`                   | Multipart `file`: replaces `{file}`, under the new file's name |
 | DELETE      | `/{name}/addons/{file}`                   | Removes the file. Addon changes apply on the next start |
+| GET         | `/{name}/metrics`                         | CPU, memory, threads, network and disk, from Docker's container stats |
+| GET         | `/{name}/players`                         | Everyone the server's files know: joined, ops, whitelist, bans |
+| GET         | `/{name}/players/online`                  | Who is in now, asked over RCON inside the `minecraft` network |
+| GET         | `/{name}/players/{uuid}/stats`            | All of one player's statistics |
 
 Changes to `build` apply on the next `rebuild`, changes to `env` on the next
 `start`. Errors come back as problem details (`detail` holds the reason).
