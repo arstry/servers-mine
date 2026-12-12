@@ -13,8 +13,14 @@ Docker volumes and in the containers.
 ## Quick Start
 
 ```bash
+git clone --recurse-submodules git@github.com:arstry/servers-mine.git
+cd servers-mine
 docker compose up -d --build          # interface on http://localhost:4200
 ```
+
+In a clone made without `--recurse-submodules`, run
+`git submodule update --init` first: `backend/` and `frontend/` come from
+there.
 
 The Minecraft servers are not part of this compose: start them from the
 interface or the API through the frontend, e.g.
@@ -24,8 +30,10 @@ The first start builds the server's image.
 
 ## Layout
 
-`backend/` and `frontend/` are independent git repositories, ignored by this
-one.
+`backend/` and `frontend/` are git submodules: their own repositories
+(`serversmine_backend`, `serversmine_frontend`), pinned here to a commit. After
+committing in one of them, commit its new pointer here too
+(`git add backend`).
 
 ```
 ├── docker-compose.yml        # backend + frontend, Docker socket and volumes
