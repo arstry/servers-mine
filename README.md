@@ -97,7 +97,9 @@ CPU and memory while running). The pages:
     `.properties` files; unsaved edits survive moving between tabs.
   - **Plugins** (Paper) or **Mods** (Fabric, Forge): upload `.jar` files
     (checked in the interface), replace or delete them, one by one or ticked
-    together ("Selecionar tudo").
+    together ("Selecionar tudo"). Under them, **Pastas do servidor** sends
+    whole folders (`config/`, `defaultconfigs/`, `kubejs/`…) from this
+    computer, or a server pack's root at once; the server must be stopped.
 
 ## How It Works
 
@@ -139,6 +141,8 @@ Under `/api/servers`, with `{name}` being `paper`, `fabric` or `forge`:
 | POST        | `/{name}/addons`                          | Multipart `file`: a new jar; 409 if the name exists |
 | PUT         | `/{name}/addons/{file}`                   | Multipart `file`: replaces `{file}`, under the new file's name |
 | DELETE      | `/{name}/addons/{file}`                   | Removes the file. Addon changes apply on the next start |
+| GET         | `/{name}/folders`                         | Folders the panel may send whole, with their file count and size |
+| POST        | `/{name}/folders/{folder}`                | Multipart `file` + `path` pairs, merged into the folder; 409 while the server runs |
 | GET         | `/{name}/metrics`                         | CPU, memory, threads, network and disk, from Docker's container stats |
 | GET         | `/{name}/players`                         | Everyone the server's files know: joined, ops, whitelist, bans |
 | GET         | `/{name}/players/online`                  | Who is in now, asked over RCON inside the `minecraft` network |
@@ -177,8 +181,11 @@ server.
 
 To run a Forge modpack (e.g. a CurseForge server pack), set `MC_VERSION`,
 `FORGE_VERSION` and `JAVA_VERSION` under `build` to the pack's (its
-`variables.txt` or `manifest.json` names them), rebuild, then copy the pack's
-folders into the data volume while the server is stopped:
+`variables.txt` or `manifest.json` names them), rebuild, stop the server and
+use **Enviar server pack…** in the Mods tab on the pack's root folder: it sends
+`mods/`, `config/`, `defaultconfigs/` and `kubejs/`. The folders each server
+accepts are `minecraft.servers.<name>.folders` in `application.properties`.
+From a shell, the same copy is:
 
 ```bash
 docker run --rm -v minecraft-forge-data:/data -v "$PWD/<server pack>":/pack:ro alpine \
