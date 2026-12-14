@@ -1,10 +1,12 @@
 # Server Mine
 
-A web interface to coordinate two Minecraft servers, each in its own
+A web interface to coordinate three Minecraft servers, each in its own
 container:
 
 - **Paper**: plugins. Each dimension is its own world with its own difficulty.
 - **Fabric**: mods. Vanilla rules: one difficulty for the whole server.
+- **Forge**: mods, for Forge modpacks (Minecraft 1.17 and later). Vanilla
+  rules, like Fabric.
 
 The **backend** drives the servers through Docker and edits their files. The
 **frontend** only talks to the backend. Neither keeps state: it lives in
@@ -56,7 +58,7 @@ committing in one of them, commit its new pointer here too
 │   │   ├── host/             # The whole machine's usage, not one server's
 │   │   └── seed/             # Runs on startup: fills empty volumes
 │   └── minecraft/            # The servers, copied into the backend image
-│       ├── shared/           # Lua scripts used by both servers
+│       ├── shared/           # Lua scripts used by every server
 │       ├── paper/
 │       │   ├── config.json   # { "build": {...}, "env": {...} }
 │       │   ├── docker-compose.yml
@@ -64,7 +66,9 @@ committing in one of them, commit its new pointer here too
 │       │   ├── scripts/      # entrypoint.lua, download-paper.lua
 │       │   ├── plugins/      # Plugin jars baked into the image (ignored by git)
 │       │   └── args/         # Seeds for the data volume
-│       └── fabric/           # Same layout; mods/ instead of plugins/
+│       ├── fabric/           # Same layout; mods/ instead of plugins/
+│       └── forge/            # Same layout; no baked jars, starts from the
+│                             # installer's unix_args.txt
 └── frontend/                 # Angular 22, served by nginx (proxies /api)
     └── src/
         ├── styles/           # Nocturne design system (from Claude Design)
@@ -91,8 +95,9 @@ CPU and memory while running). The pages:
   - **Logs:** the console's last lines.
   - **Configuração** and **Propriedades:** `config.json` and the
     `.properties` files; unsaved edits survive moving between tabs.
-  - **Plugins** (Paper) or **Mods** (Fabric): upload `.jar` files (checked in
-    the interface), replace or delete them.
+  - **Plugins** (Paper) or **Mods** (Fabric, Forge): upload `.jar` files
+    (checked in the interface), replace or delete them, one by one or ticked
+    together ("Selecionar tudo").
 
 ## How It Works
 
@@ -101,12 +106,13 @@ CPU and memory while running). The pages:
   socket, with the server's `config.json` in the environment: every value of
   the compose file and every build arg of the Dockerfile comes from there.
 - **Volumes:** `minecraft-config` holds one `<server>.json` per server.
-  `minecraft-paper-data` and `minecraft-fabric-data` hold each server's data,
+  `minecraft-paper-data`, `minecraft-fabric-data` and `minecraft-forge-data`
+  hold each server's data,
   mounted by the backend and by that server. On startup the backend fills
   empty volumes from the seeds in its image (`config.json`, `args/`); what a
   volume already has is never replaced, so later changes to the seeds only
-  reach new volumes. `minecraft-paper-backup` and `minecraft-fabric-backup`
-  keep each server's world backups (`world-<UTC date>_<time>.zip`), mounted by
+  reach new volumes. `minecraft-<server>-backup` keeps each server's world
+  backups (`world-<UTC date>_<time>.zip`), mounted by
   the backend only.
 - **Pipes and filters:** each flow is a `*Flow` class: the endpoint and the
   pipeline it builds once from stateless filters. The endpoint only turns HTTP
@@ -119,7 +125,7 @@ CPU and memory while running). The pages:
 
 ## API
 
-Under `/api/servers`, with `{name}` being `paper` or `fabric`:
+Under `/api/servers`, with `{name}` being `paper`, `fabric` or `forge`:
 
 | Method      | Path                                      | Does                                               |
 |-------------|-------------------------------------------|----------------------------------------------------|
@@ -129,7 +135,7 @@ Under `/api/servers`, with `{name}` being `paper` or `fabric`:
 | GET, PATCH  | `/{name}/config`                          | `build` and `env`; only existing keys change       |
 | GET, PATCH  | `/{name}/properties/server\|world`        | Properties; applied on the next start              |
 | PUT         | `/{name}/difficulty`                      | `{"difficulty": "hard"}`: saved and, if running, typed in the console |
-| GET         | `/{name}/addons`                          | Plugins (Paper) or mods (Fabric) in the data volume |
+| GET         | `/{name}/addons`                          | Plugins (Paper) or mods (Fabric, Forge) in the data volume |
 | POST        | `/{name}/addons`                          | Multipart `file`: a new jar; 409 if the name exists |
 | PUT         | `/{name}/addons/{file}`                   | Multipart `file`: replaces `{file}`, under the new file's name |
 | DELETE      | `/{name}/addons/{file}`                   | Removes the file. Addon changes apply on the next start |
@@ -152,10 +158,11 @@ Changes to `build` apply on the next `rebuild`, changes to `env` on the next
 Each `config.json` has two sections:
 
 - `build`: the Dockerfile's build args (images, Java, Paper or Minecraft
-  version, Fabric loader, paths, user).
+  version, Fabric loader, Forge version, paths, user).
 - `env`: the container's settings: `PUID`/`PGID` (owner of the data files),
-  `HOST_PORT` (Paper 25565, Fabric 25567), `PERSIST` (files kept in the
-  volume), `JVM_OPTS`, `START_CMD`, `SERVER_JAR`, `STOP_GRACE_PERIOD`.
+  `HOST_PORT` (Paper 25565, Fabric 25567, Forge 25568), `PERSIST` (files
+  kept in the volume), `JVM_OPTS`, `START_CMD`, `SERVER_JAR` (Paper, Fabric)
+  or `SERVER_ARGS_FILE` (Forge), `STOP_GRACE_PERIOD`.
 
 The backend's own settings (paths, Docker socket, command timeout, the
 difficulty commands and addons folder of each server, the backup folder and
@@ -167,6 +174,19 @@ load on the next start. To bake them into the image instead, put the jars in
 `backend/minecraft/paper/plugins/` or `backend/minecraft/fabric/mods/`, rebuild
 the backend (`docker compose up -d --build backend`) and then rebuild the
 server.
+
+To run a Forge modpack (e.g. a CurseForge server pack), set `MC_VERSION`,
+`FORGE_VERSION` and `JAVA_VERSION` under `build` to the pack's (its
+`variables.txt` or `manifest.json` names them), rebuild, then copy the pack's
+folders into the data volume while the server is stopped:
+
+```bash
+docker run --rm -v minecraft-forge-data:/data -v "$PWD/<server pack>":/pack:ro alpine \
+  sh -c 'cp -r /pack/mods /pack/config /pack/defaultconfigs /pack/kubejs /data/ && chown -R 1000:1000 /data'
+```
+
+Use the `PUID`/`PGID` from `env` in `chown`. Copy only the folders the pack
+has. Memory is in the volume's `user_jvm_args.txt` (6 GB for Forge).
 
 ## Development
 

@@ -16,9 +16,11 @@ services:
       - config:/volumes/config
       - paper-data:/volumes/data/paper
       - fabric-data:/volumes/data/fabric
+      - forge-data:/volumes/data/forge
       # World backups, versioned, one volume per server
       - paper-backup:/volumes/backup/paper
       - fabric-backup:/volumes/backup/fabric
+      - forge-backup:/volumes/backup/forge
       # The machine's own usage (CPU, memory, network, disk), read-only
       - /proc:/host/proc:ro
 
@@ -41,10 +43,14 @@ volumes:
     name: minecraft-paper-data
   fabric-data:
     name: minecraft-fabric-data
+  forge-data:
+    name: minecraft-forge-data
   paper-backup:
     name: minecraft-paper-backup
   fabric-backup:
     name: minecraft-fabric-backup
+  forge-backup:
+    name: minecraft-forge-backup
 
 # Shared with the servers' composes, so the backend reaches each server by its
 # container name (RCON) without publishing more ports on the host
