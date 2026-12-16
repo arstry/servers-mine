@@ -24,10 +24,20 @@ In a clone made without `--recurse-submodules`, run
 `git submodule update --init` first: `backend/` and `frontend/` come from
 there.
 
+The first visit defines the panel's user and password; every visit after that
+logs in (see [Access](#access)).
+
 The Minecraft servers are not part of this compose: start them from the
-interface or the API through the frontend, e.g.
-`curl -X POST localhost:4200/api/servers/paper/start`. The backend has no host
-port: only the frontend's nginx reaches it.
+interface or the API through the frontend, with a login's token:
+
+```bash
+TOKEN=$(curl -s -H 'Content-Type: application/json' \
+  -d '{"username":"<user>","password":"<password>"}' \
+  localhost:4200/api/auth/login | sed 's/.*"token":"\([^"]*\)".*/\1/')
+curl -X POST -H "Authorization: Bearer $TOKEN" localhost:4200/api/servers/paper/start
+```
+
+The backend has no host port: only the frontend's nginx reaches it.
 The first start builds the server's image.
 
 ## Layout
@@ -56,6 +66,7 @@ committing in one of them, commit its new pointer here too
 │   │   ├── players/
 │   │   ├── backups/
 │   │   ├── host/             # The whole machine's usage, not one server's
+│   │   ├── auth/             # The panel's login and the guard over the API
 │   │   └── seed/             # Runs on startup: fills empty volumes
 │   └── minecraft/            # The servers, copied into the backend image
 │       ├── shared/           # Lua scripts used by every server
@@ -74,16 +85,17 @@ committing in one of them, commit its new pointer here too
         ├── styles/           # Nocturne design system (from Claude Design)
         └── app/
             ├── api/          # One method per endpoint, and the answers' types
-            ├── state/        # Shared UI state: servers, metrics, unsaved
-            │                 # edits, confirm dialog, toasts
+            ├── state/        # Shared UI state: login, servers, metrics,
+            │                 # unsaved edits, confirm dialog, toasts
             ├── shared/       # Formatting, status labels, polling
             └── components/   # One folder per component
 ```
 
 ## Interface
 
-On http://localhost:4200, a sidebar lists the servers with their state (and
-CPU and memory while running). The pages:
+On http://localhost:4200, the login comes first (or, before any access
+exists, the form that defines it). Then a sidebar lists the servers with their state (and
+CPU and memory while running) and ends with **Sair**. The pages:
 
 - **Recursos** (home): the whole machine's CPU, memory, threads, network and
   disk, every 5 s, with the last minutes of CPU and memory.
@@ -115,7 +127,8 @@ CPU and memory while running). The pages:
   volume already has is never replaced, so later changes to the seeds only
   reach new volumes. `minecraft-<server>-backup` keeps each server's world
   backups (`world-<UTC date>_<time>.zip`), mounted by
-  the backend only.
+  the backend only. `minecraft-auth` holds the panel's access
+  (`auth.properties`), also the backend's only.
 - **Pipes and filters:** each flow is a `*Flow` class: the endpoint and the
   pipeline it builds once from stateless filters. The endpoint only turns HTTP
   into a pipeline run.
@@ -126,6 +139,17 @@ CPU and memory while running). The pages:
   the world.
 
 ## API
+
+Everything but the login needs `Authorization: Bearer <token>`, from
+`POST /api/auth/login`; without it the answer is 401.
+
+| Method | Path               | Does                                                    |
+|--------|--------------------|---------------------------------------------------------|
+| GET    | `/api/auth`        | `{"defined": true\|false}`: whether the access exists   |
+| POST   | `/api/auth/setup`  | `{"username", "password"}`: defines the access; 409 once defined |
+| POST   | `/api/auth/login`  | The same body → `{"token"}`; 401 with `attemptsLeft`, 429 with `retryAfter` (seconds) while locked |
+| POST   | `/api/auth/logout` | Ends the token's login                                  |
+| POST   | `/api/auth/ticket` | `{"ticket"}`: lets one plain GET in as `?ticket=` within 30 s (the backup download link) |
 
 Under `/api/servers`, with `{name}` being `paper`, `fabric` or `forge`:
 
@@ -157,6 +181,36 @@ and disk, read from the host's `/proc` (mounted read-only at `/host/proc`).
 Changes to `build` apply on the next `rebuild`, changes to `env` on the next
 `start`. Errors come back as problem details (`detail` holds the reason).
 
+## Access
+
+A single user, kept in the `minecraft-auth` volume as
+`/volumes/auth/auth.properties` (owner-only), created on the backend's first
+start:
+
+```properties
+username=
+password=
+max-attempts=5
+lock-time=15m
+```
+
+- While `password` is empty, the panel asks to define the user and the
+  password (8 characters or more). Only the password's value is written, and
+  only as its bcrypt hash: it cannot be read back.
+- The interface never changes them. To change them, empty `password` in the
+  file and define them again from the panel, through the same step:
+
+  ```bash
+  docker exec backend sed -i 's/^password=.*/password=/' /volumes/auth/auth.properties
+  ```
+
+- `max-attempts` wrong logins in a row, from anywhere, lock the login for
+  `lock-time` (`30s`, `15m`, `1h`). Both are read on every login: no restart.
+- Logins live in the backend's memory and end after
+  `minecraft.session-timeout` (30 min) without use, or when the backend
+  restarts. The panel keeps its token in memory only: a reload or a new tab
+  logs in again.
+
 ## Configuration
 
 Each `config.json` has two sections:
@@ -169,8 +223,8 @@ Each `config.json` has two sections:
   or `SERVER_ARGS_FILE` (Forge), `STOP_GRACE_PERIOD`.
 
 The backend's own settings (paths, Docker socket, command timeout, the
-difficulty commands and addons folder of each server, the backup folder and
-the host's `/proc`) are in
+difficulty commands and addons folder of each server, the backup folder, the
+host's `/proc`, the access file and the login's idle timeout) are in
 `backend/src/main/resources/application.properties`.
 
 To add plugins or mods, upload them in the server's Plugins or Mods tab; they
