@@ -14,6 +14,8 @@ services:
       # Drives the servers' containers through docker compose
       - /var/run/docker.sock:/var/run/docker.sock
       - config:/volumes/config
+      # The panel's single login: user, password hash and lock limits
+      - auth:/volumes/auth
       - paper-data:/volumes/data/paper
       - fabric-data:/volumes/data/fabric
       - forge-data:/volumes/data/forge
@@ -39,6 +41,8 @@ services:
 volumes:
   config:
     name: minecraft-config
+  auth:
+    name: minecraft-auth
   paper-data:
     name: minecraft-paper-data
   fabric-data:
