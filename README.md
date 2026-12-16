@@ -206,10 +206,10 @@ lock-time=15m
 
 - `max-attempts` wrong logins in a row, from anywhere, lock the login for
   `lock-time` (`30s`, `15m`, `1h`). Both are read on every login: no restart.
-- Logins live in the backend's memory and end after
-  `minecraft.session-timeout` (30 min) without use, or when the backend
-  restarts. The panel keeps its token in memory only: a reload or a new tab
-  logs in again.
+- A login never expires: it lasts while the page that made it stays open,
+  until **Sair** or a restart of the backend (logins live in its memory). The
+  panel keeps its token in memory only: a reload or a new tab is a new
+  connection and logs in again.
 
 ## Configuration
 
@@ -224,7 +224,7 @@ Each `config.json` has two sections:
 
 The backend's own settings (paths, Docker socket, command timeout, the
 difficulty commands and addons folder of each server, the backup folder, the
-host's `/proc`, the access file and the login's idle timeout) are in
+host's `/proc` and the access file) are in
 `backend/src/main/resources/application.properties`.
 
 To add plugins or mods, upload them in the server's Plugins or Mods tab; they
