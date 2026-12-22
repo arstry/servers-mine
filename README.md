@@ -24,6 +24,17 @@ In a clone made without `--recurse-submodules`, run
 `git submodule update --init` first: `backend/` and `frontend/` come from
 there.
 
+The interface only listens on the host's loopback (`127.0.0.1:4200`). From
+another computer, reach it through an SSH tunnel to the host and open
+http://localhost:4200 there:
+
+```bash
+ssh -N -L 4200:localhost:4200 <user>@<host>
+```
+
+Any free local port works in place of the first `4200` (e.g.
+`-L 8080:localhost:4200`, then http://localhost:8080).
+
 The first visit defines the panel's user and password; every visit after that
 logs in (see [Access](#access)).
 
