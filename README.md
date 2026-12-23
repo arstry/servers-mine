@@ -48,7 +48,10 @@ TOKEN=$(curl -s -H 'Content-Type: application/json' \
 curl -X POST -H "Authorization: Bearer $TOKEN" localhost:4200/api/servers/paper/start
 ```
 
-The backend has no host port: only the frontend's nginx reaches it.
+The backend has no host port: only the frontend's nginx reaches it. Both
+share the `minecraft-panel` network, and the backend listens only on its
+address there (`SERVER_ADDRESS`); it also joins `minecraft` to reach the
+servers over RCON, but the servers' containers cannot reach the backend.
 The first start builds the server's image.
 
 ## Layout

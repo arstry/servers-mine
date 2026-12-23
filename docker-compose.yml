@@ -7,6 +7,15 @@ services:
     restart: unless-stopped
     expose:
       - "8080"
+    # Listens only on its address in the panel network, which only the
+    # frontend joins; the servers reach it on neither network
+    environment:
+      SERVER_ADDRESS: panel-backend
+    networks:
+      panel:
+        aliases:
+          - panel-backend
+      minecraft: {}
     volumes:
       # Drives the servers' containers through docker compose
       - /var/run/docker.sock:/var/run/docker.sock
@@ -31,6 +40,8 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:4200:80"
+    networks:
+      - panel
     depends_on:
       - backend
 
@@ -54,5 +65,7 @@ volumes:
     name: minecraft-forge-backup
 
 networks:
-  default:
+  panel:
+    name: minecraft-panel
+  minecraft:
     name: minecraft
